@@ -225,6 +225,19 @@
       background: var(--border-color);
       border-radius: 999px;
     }
+  
+    #documentCanvas { min-height: 230px; }
+    .flow-guide { white-space: normal; overflow-wrap: anywhere; }
+    .recall-cue { font-size: 14px; color: var(--text-muted); margin-bottom: 18px; }
+    .recall-label { font-size: 14px; font-weight: 700; }
+    .recall-answer { margin: 12px 0; line-height: 1.8; overflow-wrap: anywhere; color: var(--accent-primary); }
+    .recall-typed { font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+    .rating-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .rating-buttons button { padding: 12px 18px; border-radius: 12px; background: var(--bg-sub); border: 1px solid var(--border-color); font-weight: 700; cursor: pointer; }
+    #ratingPanel { border-top: 1px solid var(--border-color); padding-top: 18px; }
+    #ratingPanel[hidden] { display: none; }
+    .recall-mask { color: var(--text-ghost); }
+    @media(max-width: 640px) { #documentCanvas { min-height: 190px; } .rating-buttons button { flex: 1; padding: 12px 8px; } }
   </style>
 </head>
 <body class="min-h-screen flex flex-col items-center py-2.5 px-3 sm:px-5">
@@ -285,17 +298,17 @@
         <div class="flex items-center gap-1.5 overflow-x-auto" role="tablist" aria-label="3단계 학습 파이프라인">
           <button type="button" data-stage="1" class="stage-pill px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 transition cursor-pointer shrink-0 border">
             <span class="stage-check hidden text-[11px]">✓</span>
-            <span>1단계: 선명히 보고 치기</span>
+            <span>1단계: 한 문장씩</span>
           </button>
           <span class="text-xs shrink-0" style="color: var(--text-ghost);">›</span>
           <button type="button" data-stage="2" class="stage-pill px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 transition cursor-pointer shrink-0 border">
             <span class="stage-check hidden text-[11px]">✓</span>
-            <span>2단계: 흐리게 보고 치기</span>
+            <span>2단계: 초성 암기</span>
           </button>
           <span class="text-xs shrink-0" style="color: var(--text-ghost);">›</span>
           <button type="button" data-stage="3" class="stage-pill px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 transition cursor-pointer shrink-0 border">
             <span class="stage-check hidden text-[11px]">✓</span>
-            <span>3단계: 핵심어 빈칸 치기</span>
+            <span>3단계: 전체 타이핑</span>
           </button>
         </div>
 
@@ -310,11 +323,11 @@
               <span id="dotIgnoreTypo" class="w-1.5 h-1.5 rounded-full"></span>
               <span>오타 무시</span>
             </button>
-            <button id="btnAutoStage" type="button" class="px-2 py-1 rounded-lg sub-surface font-semibold flex items-center gap-1 transition cursor-pointer border" title="1단계 완료 시 2단계, 3단계로 자동 전환됩니다">
+            <button id="btnAutoStage" style="display:none" type="button" class="px-2 py-1 rounded-lg sub-surface font-semibold flex items-center gap-1 transition cursor-pointer border" title="1단계 완료 시 2단계, 3단계로 자동 전환됩니다">
               <span id="dotAutoStage" class="w-1.5 h-1.5 rounded-full"></span>
               <span>자동 회독</span>
             </button>
-            <button id="btnShuffle" type="button" class="px-2 py-1 rounded-lg sub-surface font-semibold transition cursor-pointer border">
+            <button id="btnShuffle" style="display:none" type="button" class="px-2 py-1 rounded-lg sub-surface font-semibold transition cursor-pointer border">
               <span>섞기</span>
             </button>
           </div>
@@ -341,6 +354,7 @@
         <button type="button" onclick="hideTransitionBanner()" class="text-xs opacity-75 hover:opacity-100 px-1.5 py-0.5 rounded cursor-pointer">닫기</button>
       </div>
 
+      <button id="btnChoseong" type="button" aria-pressed="true" hidden class="px-3 py-2 rounded-lg text-xs font-bold sub-surface border" style="align-self:flex-start;">초성 표시 ON</button>
       <!-- 상단 미니멀 가이드 & 이동 버튼 -->
       <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b text-xs" style="border-color: var(--border-color);">
         <div class="flex items-center gap-2 min-w-0">
@@ -348,7 +362,7 @@
             1단계 · 선명히 보고 치기
           </span>
           <span style="color: var(--border-color);">|</span>
-          <span id="feedbackMessage" class="truncate" style="color: var(--text-muted);">
+          <span id="feedbackMessage" class="flow-guide" style="color: var(--text-muted);">
             글자를 클릭하고 한글만 입력하면 영어·기호는 자동으로 채워집니다.
           </span>
           <span id="imeWarnBadge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded banner-animate shrink-0" style="background-color: var(--accent-error-bg); color: var(--accent-error);">
@@ -367,7 +381,7 @@
             ← 이전
           </button>
           <button id="btnNextItem" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold sub-surface hover:opacity-80 transition cursor-pointer">
-            다음 (→)
+            건너뛰기
           </button>
           <button id="btnRestart" type="button" title="1단계 처음부터 다시 시작" class="px-2 py-1 rounded-lg text-xs font-semibold sub-surface hover:opacity-80 transition cursor-pointer">
             처음부터
@@ -396,6 +410,16 @@
         </div>
       </div>
 
+      <div id="ratingPanel" hidden aria-live="polite">
+        <p class="recall-label">정답과 비교해 기억 정도를 선택하세요.</p>
+        <p id="recallOriginal" class="recall-answer"></p>
+        <p id="recallTyped" class="recall-typed"></p>
+        <div class="rating-buttons">
+          <button type="button" data-rating="known">기억났음</button>
+          <button type="button" data-rating="unsure">헷갈림</button>
+          <button type="button" data-rating="unknown">모르겠음</button>
+        </div>
+      </div>
       <!-- 하단 진행 프로그레스 바 -->
       <div class="flex items-center gap-3 pt-1 text-[11px] mono-num" style="color: var(--text-muted);">
         <div class="flex-1 h-1.5 rounded-full overflow-hidden sub-surface">
@@ -414,7 +438,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
           </svg>
         </div>
-        <h2 class="text-xl sm:text-2xl font-extrabold">3단계 암기까지 전체 본문을 완주했습니다!</h2>
+        <h2 class="text-xl sm:text-2xl font-extrabold">이번 학습을 마쳤습니다!</h2>
         <p id="resultSetTitle" class="text-xs sm:text-sm font-medium" style="color: var(--text-muted);">1. 지속가능발전 사회책임경영[1]</p>
       </div>
 
@@ -441,19 +465,21 @@
       <!-- 헷갈린 / 오타 발생 문항 복습 리스트 -->
       <div id="weakItemsContainer" class="hidden flex-col gap-1.5">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-bold" style="color: var(--accent-warn);">힌트를 봤거나 오타가 있었던 항목 (집중 암기 추천)</span>
+          <span class="text-xs font-bold" style="color: var(--accent-warn);">힌트를 봤거나 헷갈림·모르겠음·건너뛰기로 표시한 문장</span>
         </div>
         <div id="weakItemsList" class="max-h-36 overflow-y-auto rounded-xl p-2.5 sub-surface space-y-1 text-xs sm:text-sm font-semibold">
         </div>
       </div>
 
+      <p class="text-center text-sm">다음 단계는 버튼을 눌러 시작하세요. 자동으로 넘어가지 않습니다.</p>
+      <button id="btnNextStage" type="button" class="px-4 py-3 rounded-xl font-bold sub-surface border">2단계 시작</button>
       <!-- 액션 버튼들 -->
       <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
         <button id="btnRetryWeak" type="button" class="hidden px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm text-white transition hover:opacity-90 cursor-pointer" style="background-color: var(--accent-warn);">
           주의 항목만 다시 암기하기
         </button>
         <button id="btnRetryBlankOnly" type="button" class="px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm text-white transition hover:opacity-90 cursor-pointer" style="background-color: var(--accent-primary);">
-          3단계 암기만 한 번 더하기
+          3단계 전체 타이핑 시작
         </button>
         <button id="btnRestartFullFlow" type="button" class="px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm sub-surface hover:opacity-85 transition cursor-pointer">
           1단계부터 전체 다시하기
@@ -718,7 +744,19 @@
     /**
      * 문장을 [핵심 키워드 빈칸]과 [문맥 힌트(조사/기능어/기호)] 세그먼트로 분리
      */
+    // 문장별 분석 결과는 최대 500개까지 재사용합니다.
+    const clozeTokenCache = new Map();
     function segmentClozeTokens(target) {
+      if (clozeTokenCache.has(target)) return clozeTokenCache.get(target);
+      const result = computeClozeTokens(target);
+      if (clozeTokenCache.size >= 500) {
+        clozeTokenCache.delete(clozeTokenCache.keys().next().value);
+      }
+      clozeTokenCache.set(target, result);
+      return result;
+    }
+
+    function computeClozeTokens(target) {
       const segments = [];
       const rawPieces = target.split(/(\s+|[^가-힣]+)/);
 
@@ -815,28 +853,8 @@
      * 자동으로 채워지는 비대상 문자(영문/기호 및 3단계 핵심빈칸 모드의 조사/기능어)를 반환
      */
     function parseTargetStructure(target) {
-      const hangulChars = [];
-      const nonHangulAfter = [''];
-
-      if (state.stage === 3) {
-        const segments = segmentClozeTokens(target);
-        segments.forEach(seg => {
-          for (let i = 0; i < seg.text.length; i++) {
-            const ch = seg.text[i];
-            if (ch === ' ') continue;
-            if (seg.isBlank && isHangulChar(ch)) {
-              hangulChars.push(ch);
-              nonHangulAfter.push('');
-            } else {
-              nonHangulAfter[nonHangulAfter.length - 1] += ch;
-            }
-          }
-        });
-        return { hangulChars, nonHangulAfter };
-      }
-
-      for (let i = 0; i < target.length; i++) {
-        const ch = target[i];
+      const hangulChars = [], nonHangulAfter = [''];
+      for (const ch of target) {
         if (ch === ' ') continue;
         if (isHangulChar(ch)) {
           hangulChars.push(ch);
@@ -953,6 +971,7 @@
       ignoreSpace: true,
       ignoreTypo: true,
       fontSize: 21,
+      showChoseong: true,
 
       activeBaseItems: [],
       queue: [],
@@ -1188,19 +1207,23 @@
       styleToggle(el.btnAutoStage, el.dotAutoStage, state.autoStage, 'var(--accent-auto)', 'var(--accent-auto-bg)');
       styleToggle(el.btnShuffle, null, state.isShuffle, 'var(--accent-stage)', 'var(--accent-stage-bg)');
 
+      const choseongButton = document.getElementById('btnChoseong');
+      choseongButton.hidden = state.stage !== 2;
+      choseongButton.textContent = state.showChoseong ? '초성 표시 ON' : '초성 표시 OFF';
+      choseongButton.setAttribute('aria-pressed', String(state.showChoseong));
       // 단계 태그 및 원문 힌트 버튼
       const stageNames = {
-        1: '1단계 · 선명히 보고 치기',
-        2: '2단계 · 흐리게 보고 치기',
-        3: '3단계 · 핵심어 빈칸 치기'
+        1: '1단계 · 한 문장씩',
+        2: '2단계 · 초성 암기',
+        3: '3단계 · 전체 타이핑'
       };
       el.badgeStageTag.textContent = stageNames[state.stage] || '1단계 · 선명히 보고 치기';
 
-      if (state.stage === 1) {
+      if (state.stage !== 2) {
         el.btnPeekHint.classList.add('hidden');
       } else {
         el.btnPeekHint.classList.remove('hidden');
-        el.btnPeekHint.textContent = state.stage === 3 ? '빈칸 힌트 (Alt)' : '선명히 보기 (Alt)';
+        el.btnPeekHint.textContent = '원문 힌트 (Alt)';
       }
     }
 
@@ -1257,131 +1280,139 @@
       beginStage(startStage, false);
     }
 
-    function beginStage(stageNum, showAutoBanner = false, prevStageLabel = '') {
-      state.stage = stageNum;
+    function beginStage(stageNum) {
       clearTimeout(state.autoAdvanceTimeout);
-
-      let items = [...state.activeBaseItems];
-      if (state.isShuffle) {
-        for (let i = items.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [items[i], items[j]] = [items[j], items[i]];
-        }
-      }
-
-      state.queue = items;
-      state.currentIndex = 0;
       state.completedIndices = new Set();
-
-      updateControlStyles();
-
-      if (showAutoBanner) {
-        const nextLabel = stageNum === 2
-          ? '2단계 [흐리게 보고 치기]'
-          : '3단계 [핵심어 빈칸 치기]';
-        showTransitionBanner(`${prevStageLabel} 완료! → ${nextLabel} 자동 시작`);
-      }
-
+      state.completedStages.clear();
+      state.awaitingRating = false;
+      state.queue = buildLearningQueue(state.activeBaseItems, stageNum, state.isShuffle);
+      state.currentIndex = 0;
       loadCurrentItem();
       el.typingInput.focus();
     }
 
+    function shuffledCopy(items) {
+      const result = [...items];
+      for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+      }
+      return result;
+    }
+
+    function buildLearningQueue(items, startStage = 1) {
+      return items.map((item, i) => ({ ...item, sourceNumber: i + 1, phase: startStage }));
+    }
+
     function getStage3HelperMessage() {
-      if (state.stage === 1) {
-        return '한글만 입력하면 영어·기호는 자동으로 채워집니다.';
-      }
-      if (state.stage === 2) {
-        return '흐릿한 글씨를 연상하며 입력해보세요. (Alt: 선명히 보기)';
-      }
-      return '문맥을 읽고 밑줄 친 핵심 키워드만 채워 넣으세요. (Alt: 현재 빈칸 확인)';
+      if (state.stage === 1) return '원문 순서대로 한 문장씩 입력하세요. 완료 후 다음 단계는 직접 시작합니다.';
+      if (state.stage === 2) return state.showChoseong
+        ? '초성을 보고 완성된 한글로 입력하세요. 초성 표시는 OFF로 끌 수 있어요.'
+        : '가려진 문장을 떠올려 입력하세요. 초성 ON 또는 원문 힌트를 사용할 수 있어요.';
+      return '전체 본문을 원문 순서대로 입력하세요. 한 줄을 마치면 다음 줄로 이동합니다.';
     }
 
     function loadCurrentItem() {
       clearTimeout(state.autoAdvanceTimeout);
-      clearPeekHint();
-
+      clearTimeout(state.peekTimeout);
+      state.isPeekingHint = false;
       state.isComposing = false;
+      state.awaitingRating = false;
       state.currentItemUsedHint = false;
       state.currentItemHadError = false;
-
-      const currentItem = state.queue[state.currentIndex];
-      if (!currentItem) {
-        el.typingInput.value = '';
-        renderDocumentPassage(false);
-        updateStatsDisplay();
-        return;
-      }
-
-      // 문장 시작 부분에 영어·숫자·기호(또는 3단계 문맥어)가 있는 경우 자동으로 미리 채움
-      el.typingInput.value = buildAutoFilledInput(currentItem.text, '', false);
+      document.getElementById('ratingPanel').hidden = true;
+      el.peekCountdownTag.classList.add('hidden');
+      el.typingInput.disabled = false;
+      const item = state.queue[state.currentIndex];
+      if (!item) { finishSession(); return; }
+      state.stage = item.phase;
+      el.typingInput.value = buildAutoFilledInput(item.text, '', false);
+      updateControlStyles();
       el.feedbackMessage.textContent = getStage3HelperMessage();
-
       renderDocumentPassage(false);
       updateStatsDisplay();
-
-      requestAnimationFrame(() => {
-        const activeRow = el.documentPassage.querySelector('.is-active-line');
-        if (activeRow) {
-          activeRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
+      if (state.stage === 3) requestAnimationFrame(() => {
+        const row = el.documentPassage.querySelector('.is-active-line');
+        if (row) row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
+      // 한글 입력 대상이 없는 문장도 멈추지 않고 읽은 뒤 직접 넘길 수 있습니다.
+      if (!filterHangulOnly(item.text).length) {
+        el.feedbackMessage.textContent = '이 문장은 모두 자동입력됩니다. 내용을 확인하고 건너뛰기를 누르세요.';
+      }
     }
 
     /**
      * 전체 본문 인라인 타이핑 뷰 렌더링
      */
+    // 세트/단계가 바뀔 때만 줄을 만들고, 입력 시에는 바뀐 줄만 갱신합니다.
+    const passageView = { queue: null, stage: null, rows: [], keys: [] };
+
     function renderDocumentPassage(isComposing = false) {
-      const rawVal = el.typingInput.value;
-      const hangulStr = filterHangulOnly(rawVal);
-
-      let html = '';
-      let lastTopic = '';
-
-      state.queue.forEach((item, idx) => {
-        const isDoneLine = state.completedIndices.has(idx);
-        const isActiveLine = idx === state.currentIndex && !isDoneLine;
-        const cleanTopic = (item.topic || '').replace(/^▣\s*/, '').trim();
-
-        // 대제목이 바뀌는 지점에 은은한 주제 구분 머리말 표시 (바로 다음 줄과 완전히 같으면 중복 생략)
-        if (item.topic && item.topic !== lastTopic) {
-          lastTopic = item.topic;
-          if (cleanTopic !== item.text.trim()) {
-            html += `<div class="pt-2 first:pt-0 pb-0.5 text-xs sm:text-sm font-bold tracking-tight" style="color: var(--accent-primary);">${escapeHtml(item.topic)}</div>`;
-          }
-        }
-
-        const rowClasses = [
-          'doc-line-row',
-          'cursor-pointer',
-          'transition',
-          isActiveLine ? 'is-active-line' : '',
-          item.isHeading ? 'font-bold' : ''
-        ].filter(Boolean).join(' ');
-
-        const lineHtml = (state.stage === 3)
-          ? renderClozeLineHtml(item.text, hangulStr, isActiveLine, isDoneLine, isComposing)
-          : renderStandardLineHtml(item.text, hangulStr, isActiveLine, isDoneLine, isComposing);
-
-        html += `<div data-line-index="${idx}" class="${rowClasses}">${lineHtml}</div>`;
-      });
-
-      el.documentPassage.innerHTML = html;
-
-      // 줄 클릭 시 해당 문항으로 즉시 이동
-      el.documentPassage.querySelectorAll('[data-line-index]').forEach(rowEl => {
-        rowEl.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const targetIdx = Number(rowEl.dataset.lineIndex);
-          if (!isNaN(targetIdx)) {
-            jumpToLine(targetIdx);
-          }
-        });
-      });
+      if (state.stage === 3) { renderWholePassage(isComposing); return; }
+      const item = state.queue[state.currentIndex];
+      if (!item) return;
+      const topic = (item.topic || '').replace(/^▣\s*/, '').trim();
+      const safeTopic = topic && topic !== item.text.trim() ? topic : '문장을 떠올려 보세요';
+      const cue = `원문 ${item.sourceNumber}번 · ${safeTopic}`;
+      if (passageView.queue !== state.queue || passageView.index !== state.currentIndex) {
+        const title = document.createElement('div');
+        title.className = 'recall-cue';
+        title.textContent = cue;
+        const row = document.createElement('div');
+        row.className = 'doc-line-row is-active-line';
+        el.documentPassage.replaceChildren(title, row);
+        passageView.queue = state.queue;
+        passageView.index = state.currentIndex;
+        passageView.row = row;
+      }
+      passageView.row.innerHTML = renderStandardLineHtml(
+        item.text, filterHangulOnly(el.typingInput.value), true, false, isComposing
+      );
     }
 
     /**
      * 1단계(선명히) 및 2단계(흐리게) 본문 한 줄 HTML 생성
      */
+    function renderWholePassage(isComposing = false) {
+      const typed = filterHangulOnly(el.typingInput.value);
+      if (passageView.queue !== state.queue) {
+        const fragment = document.createDocumentFragment();
+        passageView.rows = [];
+        passageView.keys = [];
+        let lastTopic = '';
+        state.queue.forEach((item, idx) => {
+          const topic = (item.topic || '').replace(/^▣\s*/, '').trim();
+          if (topic && topic !== lastTopic) {
+            lastTopic = topic;
+            if (topic !== item.text.trim()) {
+              const heading = document.createElement('div');
+              heading.className = 'recall-cue';
+              heading.textContent = topic;
+              fragment.appendChild(heading);
+            }
+          }
+          const row = document.createElement('div');
+          row.className = 'doc-line-row cursor-pointer';
+          row.dataset.lineIndex = String(idx);
+          if (item.isHeading) row.classList.add('font-bold');
+          passageView.rows.push(row);
+          fragment.appendChild(row);
+        });
+        el.documentPassage.replaceChildren(fragment);
+        passageView.queue = state.queue;
+      }
+      state.queue.forEach((item, idx) => {
+        const done = state.completedIndices.has(idx);
+        const active = idx === state.currentIndex && !done;
+        const key = JSON.stringify([done, active, active ? typed : '', active ? isComposing : false, state.ignoreTypo]);
+        if (passageView.keys[idx] === key) return;
+        const row = passageView.rows[idx];
+        row.classList.toggle('is-active-line', active);
+        row.innerHTML = renderStandardLineHtml(item.text, typed, active, done, isComposing);
+        passageView.keys[idx] = key;
+      });
+    }
+
     function renderStandardLineHtml(target, hangulStr, isActiveLine, isDoneLine, isComposing) {
       let out = '';
       let hIdx = 0;
@@ -1428,10 +1459,10 @@
           }
         } else {
           const cursorCls = (isActiveLine && hIdx === hangulStr.length) ? ' char-cursor' : '';
-          if (state.stage === 1 || (isActiveLine && state.isPeekingHint)) {
+          if (state.stage !== 2 || (isActiveLine && state.isPeekingHint)) {
             out += `<span class="char-pending${cursorCls}">${escapeHtml(ch)}</span>`;
           } else {
-            out += `<span class="char-faded${cursorCls}">${escapeHtml(ch)}</span>`;
+            out += `<span class="recall-mask${cursorCls}">${state.showChoseong ? escapeHtml(toChoseong(ch)) : '·'}</span>`;
           }
         }
 
@@ -1570,7 +1601,7 @@
 
       const elapsedMins = Math.max(state.elapsedSeconds, 1) / 60;
       const currentHangul = filterHangulOnly(el.typingInput.value);
-      const liveStrokes = state.totalCompletedStrokes + countStrokes(currentHangul);
+      const liveStrokes = state.totalCompletedStrokes + (state.awaitingRating ? 0 : countStrokes(currentHangul));
       const cpm = state.startTimeMs ? Math.round(liveStrokes / elapsedMins) : 0;
       el.statCpm.textContent = String(cpm);
 
@@ -1582,6 +1613,8 @@
     }
 
     function handleTypingInput() {
+      if (state.awaitingRating) return;
+      clearTimeout(state.autoAdvanceTimeout);
       const currentItem = state.queue[state.currentIndex];
       if (!currentItem) return;
 
@@ -1647,40 +1680,60 @@
 
       clearTimeout(state.autoAdvanceTimeout);
       const delayMs = hasMismatch ? 280 : 110;
+      const submittedQueue = state.queue;
+      const submittedIndex = state.currentIndex;
+      const submittedValue = el.typingInput.value;
       state.autoAdvanceTimeout = setTimeout(() => {
+        if (state.isComposing || state.queue !== submittedQueue ||
+            state.currentIndex !== submittedIndex ||
+            el.typingInput.value !== submittedValue) return;
         completeCurrentLine(hangulStr, hangulChars);
       }, delayMs);
     }
 
     function completeCurrentLine(hangulStr, hangulChars) {
-      const currentItem = state.queue[state.currentIndex];
-      if (!currentItem) return;
-
-      // 타수 및 정확도 누적
-      state.totalCompletedStrokes += countStrokes(currentItem.text);
-      const len = hangulChars.length;
-      let matchedCount = 0;
-      for (let i = 0; i < len; i++) {
-        if (hangulStr[i] && isCharEqual(hangulStr[i], hangulChars[i])) {
-          matchedCount++;
-        }
-      }
-      state.totalKeystrokes += len;
-      state.correctKeystrokes += matchedCount;
-
-      if (state.currentItemUsedHint || state.currentItemHadError) {
-        state.weakItemsSet.add(currentItem.text);
-      }
-
-      state.completedIndices.add(state.currentIndex);
-
-      // 현재 단계의 모든 문항을 완료했는지 확인
-      if (state.completedIndices.size >= state.queue.length) {
-        handleStageFinished();
+      const item = state.queue[state.currentIndex];
+      if (!item || state.awaitingRating || state.completedIndices.has(state.currentIndex)) return;
+      state.totalCompletedStrokes += countStrokes(hangulStr.slice(0, hangulChars.length));
+      state.totalKeystrokes += hangulChars.length;
+      state.correctKeystrokes += hangulChars.filter((ch, i) => isCharEqual(hangulStr[i], ch)).length;
+      if (state.stage !== 2) {
+        state.completedIndices.add(state.currentIndex);
+        advanceTask();
         return;
       }
+      state.awaitingRating = true;
+      el.typingInput.disabled = true;
+      document.getElementById('recallOriginal').textContent = '원문: ' + item.text;
+      document.getElementById('recallTyped').textContent = '내 입력: ' + el.typingInput.value;
+      document.getElementById('ratingPanel').hidden = false;
+      document.querySelector('[data-rating="known"]').focus();
+      updateStatsDisplay();
+    }
 
-      moveToNextLine(false);
+    function rateRecall(rating) {
+      if (!state.awaitingRating) return;
+      const item = state.queue[state.currentIndex];
+      if (rating !== 'known' || state.currentItemUsedHint) state.weakItemsSet.add(item.text);
+      state.completedIndices.add(state.currentIndex);
+      state.awaitingRating = false;
+      advanceTask();
+    }
+
+    function advanceTask() {
+      clearTimeout(state.autoAdvanceTimeout);
+      const total = state.queue.length;
+      for (let offset = 1; offset <= total; offset++) {
+        const next = (state.currentIndex + offset) % total;
+        if (!state.completedIndices.has(next)) {
+          state.currentIndex = next;
+          loadCurrentItem();
+          el.typingInput.focus();
+          return;
+        }
+      }
+      updateStatsDisplay();
+      finishSession();
     }
 
     function jumpToLine(targetIdx) {
@@ -1693,44 +1746,21 @@
     }
 
     function moveToNextLine(isManualSkip = false) {
-      clearTimeout(state.autoAdvanceTimeout);
-      const total = state.queue.length;
-      if (total === 0) return;
-
-      // 현재 위치 이후의 미완료 문항 탐색
-      for (let offset = 1; offset <= total; offset++) {
-        const candidate = (state.currentIndex + offset) % total;
-        if (!state.completedIndices.has(candidate)) {
-          state.currentIndex = candidate;
-          loadCurrentItem();
-          el.typingInput.focus();
-          return;
-        }
-      }
-
+      const item = state.queue[state.currentIndex];
+      if (!item) return;
+      if (state.awaitingRating) { rateRecall('unknown'); return; }
       if (isManualSkip) {
-        handleStageFinished();
+        state.weakItemsSet.add(item.text);
+        state.completedIndices.add(state.currentIndex);
       }
+      advanceTask();
     }
 
     function moveToPrevLine() {
-      clearTimeout(state.autoAdvanceTimeout);
-      const total = state.queue.length;
-      if (total === 0) return;
-      const prevIdx = (state.currentIndex - 1 + total) % total;
-      jumpToLine(prevIdx);
+      if (state.currentIndex > 0) jumpToLine(state.currentIndex - 1);
     }
 
     function handleStageFinished() {
-      state.completedStages.add(state.stage);
-      updateControlStyles();
-
-      if (state.autoStage && state.stage < 3) {
-        const prevLabel = `${state.stage}단계`;
-        beginStage(state.stage + 1, true, prevLabel);
-        return;
-      }
-
       finishSession();
     }
 
@@ -1738,6 +1768,11 @@
      * 최종 완료 리포트 표시
      */
     function finishSession() {
+      const nextButton = document.getElementById('btnNextStage');
+      nextButton.hidden = state.stage >= 3;
+      nextButton.textContent = `${state.stage + 1}단계 시작`;
+      document.getElementById('btnRetryBlankOnly').textContent = state.stage === 3
+        ? '전체 타이핑 다시하기' : '3단계 전체 타이핑 시작';
       stopTimer();
       clearTimeout(state.autoAdvanceTimeout);
 
@@ -1745,7 +1780,7 @@
       el.resultSection.classList.remove('hidden');
 
       const activeSet = state.sets.find(s => s.id === state.currentSetId) || state.sets[0];
-      el.resultSetTitle.textContent = `${activeSet.unitBanner || activeSet.title} · ${state.stage}단계 완주`;
+      el.resultSetTitle.textContent = `${activeSet.unitBanner || activeSet.title} · 학습 완료`;
 
       const activeMins = Math.max(state.elapsedSeconds, 1) / 60;
       const avgCpm = Math.round(state.totalCompletedStrokes / activeMins);
@@ -1778,7 +1813,7 @@
      * 일시 원문 힌트 (Alt 키 또는 버튼)
      */
     function triggerPeekHint(autoHideMs = 2200) {
-      if (state.stage === 1) return;
+      if (state.stage !== 2) return;
       state.isPeekingHint = true;
       state.currentItemUsedHint = true;
       el.peekCountdownTag.classList.remove('hidden');
@@ -1919,7 +1954,7 @@
         if (targetStage >= 1 && targetStage <= 3) {
           el.resultSection.classList.add('hidden');
           el.practiceSection.classList.remove('hidden');
-          beginStage(targetStage, false);
+          startFullFlow(null, targetStage);
         }
       });
     });
@@ -1947,10 +1982,22 @@
     el.btnShuffle.addEventListener('click', () => {
       state.isShuffle = !state.isShuffle;
       updateControlStyles();
-      beginStage(state.stage, false);
+      startFullFlow(null, 1);
     });
 
     // 본문 영역 클릭 시 숨겨진 한글 IME 입력창으로 즉시 포커스
+    // 내부 글자가 갱신되어도 유지되는 부모 이벤트를 한 번만 등록합니다.
+    el.documentPassage.addEventListener('click', (e) => {
+      if (!(e.target instanceof Element)) return;
+      const row = e.target.closest('[data-line-index]');
+      if (!row || !el.documentPassage.contains(row)) return;
+      e.stopPropagation();
+      const idx = Number(row.dataset.lineIndex);
+      if (Number.isInteger(idx) && idx >= 0 && idx < state.queue.length) {
+        jumpToLine(idx);
+      }
+    });
+
     el.documentCanvas.addEventListener('click', () => {
       el.typingInput.focus();
     });
@@ -1974,6 +2021,7 @@
 
     // 한글 조합(IME) 및 입력 이벤트 처리
     el.typingInput.addEventListener('compositionstart', () => {
+      clearTimeout(state.autoAdvanceTimeout);
       state.isComposing = true;
     });
 
@@ -1989,6 +2037,7 @@
     el.typingInput.addEventListener('keydown', (e) => {
       // Backspace 시 자동 채워진 비한글 문자와 직전 한글 1글자를 함께 깔끔하게 삭제
       if (e.key === 'Backspace' && !state.isComposing) {
+        clearTimeout(state.autoAdvanceTimeout);
         const currentItem = state.queue[state.currentIndex];
         if (currentItem) {
           const h = filterHangulOnly(el.typingInput.value);
@@ -2028,10 +2077,10 @@
 
       if (el.practiceSection.classList.contains('hidden')) return;
 
-      if (e.key === 'ArrowRight' && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      if (e.key === 'ArrowRight' && e.altKey && !state.isComposing) {
         e.preventDefault();
         moveToNextLine(true);
-      } else if (e.key === 'Alt') {
+      } else if (e.key === 'Alt' && !state.awaitingRating && !state.isComposing) {
         e.preventDefault();
         triggerPeekHint(2200);
       }
@@ -2081,6 +2130,22 @@
       saveSetsToStorage();
       renderSavedSetsModalList();
       selectSet(state.sets[0].id);
+    });
+
+    document.getElementById('ratingPanel').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-rating]');
+      if (button) rateRecall(button.dataset.rating);
+    });
+
+    document.getElementById('btnChoseong').addEventListener('click', () => {
+      state.showChoseong = !state.showChoseong;
+      updateControlStyles();
+      el.feedbackMessage.textContent = getStage3HelperMessage();
+      renderDocumentPassage(state.isComposing);
+      if (!state.awaitingRating) el.typingInput.focus();
+    });
+    document.getElementById('btnNextStage').addEventListener('click', () => {
+      if (state.stage < 3) startFullFlow([...state.activeBaseItems], state.stage + 1);
     });
 
     // 초기 부트 실행
